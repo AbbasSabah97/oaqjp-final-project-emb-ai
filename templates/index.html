@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emotion Detection | Watson NLP</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <section class="panel">
+      <p class="eyebrow">AI · NATURAL LANGUAGE PROCESSING</p>
+      <h1>Emotion Detection</h1>
+      <p class="intro">Discover the emotions expressed in a piece of text.</p>
+      <label for="text-input">Your text</label>
+      <textarea id="text-input" rows="5" placeholder="For example: I am so happy to learn something new!"></textarea>
+      <button id="analyze-button" type="button">Analyze emotions</button>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <section id="results" class="results" hidden>
+        <h2>Analysis results</h2>
+        <p class="dominant">Dominant emotion: <strong id="dominant"></strong></p>
+        <div id="scores" class="scores"></div>
+      </section>
+    </section>
+    <footer>Powered by IBM Watson NLP · Flask application</footer>
+  </main>
+  <script>
+    const button = document.getElementById("analyze-button");
+    const input = document.getElementById("text-input");
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
+    const scores = document.getElementById("scores");
+
+    button.addEventListener("click", async () => {
+      const text = input.value.trim();
+      results.hidden = true;
+      if (!text) {
+        status.textContent = "Please enter some text before analyzing.";
+        status.className = "status error";
+        input.focus();
+        return;
+      }
+      button.disabled = true;
+      status.textContent = "Analyzing…";
+      status.className = "status";
+      try {
+        const response = await fetch(
+          `/emotionDetector?textToAnalyze=${encodeURIComponent(text)}`
+        );
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Analysis failed.");
+        }
+        document.getElementById("dominant").textContent = data.dominant_emotion;
+        scores.replaceChildren();
+        ["anger", "disgust", "fear", "joy", "sadness"].forEach((emotion) => {
+          const item = document.createElement("div");
+          item.className = "score";
+          const label = document.createElement("span");
+          label.textContent = emotion;
+          const value = document.createElement("strong");
+          value.textContent = `${(data[emotion] * 100).toFixed(1)}%`;
+          item.append(label, value);
+          scores.append(item);
+        });
+        results.hidden = false;
+        status.textContent = "Analysis completed successfully.";
+        status.className = "status success";
+      } catch (error) {
+        status.textContent = error.message;
+        status.className = "status error";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
